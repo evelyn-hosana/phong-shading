@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+    <title>Phong Shading with Teapot</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-family: Arial, sans-serif;
+        }
+        #controls {
+            margin-top: 20px;
+            width: 500px;
+            text-align: center;
+        }
+        .slider-group {
+            margin-bottom: 15px;
+        }
+        .slider-group label {
+            font-weight: bold;
+        }
+        canvas {
+            border: 1px solid black;
+            margin-top: 20px;
+        }
+    </style>
+    <script type="text/javascript" src="./utils.js"></script>
+    <script type="text/javascript" src="./MV.js"></script>
+    <script type="text/javascript" src="./createTeapotData.js"></script>
+    <script type="text/javascript" src="./patches.js"></script>
+    <script type="text/javascript" src="./vertices.js"></script>
+    <script type="text/javascript" src="./xform2.js"></script>
+    <script type="text/javascript" src="./teapot_test.js"></script>
+</head>
+<body>
+    <body>Programmed by: Evelyn Hosana</body>
+    <canvas id="gl-canvas" width="500" height="500"></canvas>
+
+    <div id="controls">
+        <div class="slider-group">
+            <label>Light Source Position</label>
+            <div>X (0.0 - 5.0):<input id="light-x" type="range" min="0" max="5" step="0.1" value="0"></div>
+            <div>Y (0.0 - 5.0):<input id="light-y" type="range" min="0" max="5" step="0.1" value="0"></div>
+            <div>Z (0.0 - 5.0):<input id="light-z" type="range" min="0" max="5" step="0.1" value="0"></div>
+        </div>
+        <div class="slider-group">
+            <label>Light Intensity (Diffuse)</label>
+            <div>(1.0 - 5.0):<input id="diffuse-intensity" type="range" min="1" max="5" step="0.1" value="0"></div>
+        </div>
+        <div class="slider-group">
+            <label>Light Intensity (Specular)</label>
+            <div>(1.0 - 5.0):<input id="specular-intensity" type="range" min="1" max="5" step="0.1" value="0"></div>
+        </div>
+        <div class="slider-group">
+            <label>Diffuse Reflectivity Constants</label>
+            <div>Red (0.0 - 1.0):<input id="diffuse-r" type="range" min="0" max="1" step="0.1" value="0"></div>
+            <div>Green (0.0 - 1.0):<input id="diffuse-g" type="range" min="0" max="1" step="0.1" value="0"></div>
+            <div>Blue (0.0 - 1.0):<input id="diffuse-b" type="range" min="0" max="1" step="0.1" value="0"></div>
+        </div>
+        <div class="slider-group">
+            <label>Specular Reflectivity Constants</label>
+            <div>Red (0.0 - 1.0):<input id="specular-r" type="range" min="0" max="1" step="0.1" value="0"></div>
+            <div>Green (0.0 - 1.0):<input id="specular-g" type="range" min="0" max="1" step="0.1" value="0"></div>
+            <div>Blue (0.0 - 1.0):<input id="specular-b" type="range" min="0" max="1" step="0.1" value="0"></div>
+        </div>
+        <div class="slider-group">
+            <label>Shininess</label>
+            <div>(0.0 - 500.0):<input id="shininess" type="range" min="0" max="500" step="1" value="100"></div>
+        </div>
+    </div>
+    <script id="vertex-shader" type="x-shader/x-vertex">
+        attribute vec4 vPosition, vNormal;
+        uniform mat4 M_modelView, M_projection;
+        uniform vec4 lightPos;
+        varying vec3 N, L, E;
+
+        void main() {
+            vec3 pos = -(M_modelView * vPosition).xyz;
+            vec3 light = lightPos.xyz;
+            L = normalize(light - pos); // light vector
+            E = normalize(pos); // eye vector
+            N = normalize((M_modelView * vNormal).xyz); // transformed normal
+
+            gl_Position = M_projection * M_modelView * vPosition;
+        }
+    </script>
+    <script id="fragment-shader" type="x-shader/x-fragment">
+        precision mediump float;
+
+        uniform vec4 ambientProduct, diffuseProduct, specularProduct;
+        uniform float shininess;
+        varying vec3 N, L, E;
+
+        void main() {
+            vec3 H = normalize(L + E); // halfway vector
+            vec4 ambient = ambientProduct;
+
+            float Kd = max(dot(L, N), 0.0);
+            vec4 diffuse = Kd * diffuseProduct;
+
+            float Ks = pow(max(dot(N, H), 0.0), shininess);
+            vec4 specular = Ks * specularProduct;
+
+            if (dot(L, N) < 0.0) {
+                specular = vec4(0.0, 0.0, 0.0, 1.0); // if light is behind/not visible
+            }
+
+            gl_FragColor = ambient + diffuse + specular;
+        }
+    </script>
+</body>
+</html>
